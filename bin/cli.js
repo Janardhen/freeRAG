@@ -14,20 +14,25 @@ const chatbotDir = folderArg ? path.resolve(folderArg) : path.resolve(process.cw
 if (cmd === "ingest") {
   console.log(`Reading documents from ${chatbotDir}`);
   await ingest(chatbotDir);
-} else if (cmd === "serve") {
-  serve(chatbotDir);
+} else if (cmd === "serve" || cmd === undefined) {
+  // Default: one command does everything — the index builds itself on
+  // startup and rebuilds whenever the documents change.
+  await serve(chatbotDir);
 } else {
   console.log(`freerag
 
 Usage:
-  freerag ingest [folder]   Index the PDFs in ./chatbot (or a folder you name)
-  freerag serve  [folder]   Serve the chat widget and API
+  freerag [folder]          Start the chat server (index builds itself)
+  freerag ingest [folder]   Rebuild the search index manually
 
 Quick start:
   1. Drop your PDFs into a chatbot/ folder
-  2. freerag ingest
-  3. freerag serve
-  4. Add to any web page:
+  2. freerag
+  3. Add to any web page:
      <script src="http://localhost:4173/widget.js" data-api="http://localhost:4173" async></script>
+
+Already have an Express app? Skip the CLI entirely:
+  import freerag from "freerag";
+  app.use(await freerag());
 `);
 }
