@@ -1,0 +1,4 @@
+node_modules/
+.env
+chatbot/.index.json
+.DS_Store
