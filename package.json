@@ -1,0 +1,45 @@
+{
+  "bin": {
+    "freerag": "bin/cli.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "unpdf": "^3.1.0"
+  },
+  "description": "Free RAG chat widget for any website. Drop PDFs into a folder, get a chatbot that answers from them \u2014 with sources. Self-hosted, no database, works with OpenAI, Ollama (fully offline), or no API key at all.",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin",
+    "src",
+    "public",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "rag",
+    "free-rag",
+    "retrieval-augmented-generation",
+    "chatbot",
+    "chat-widget",
+    "pdf",
+    "ai-chatbot",
+    "website-chatbot",
+    "ollama",
+    "openai",
+    "embeddings",
+    "self-hosted",
+    "customer-support"
+  ],
+  "license": "Apache-2.0",
+  "main": "src/server.js",
+  "name": "freerag",
+  "scripts": {
+    "ingest": "node bin/cli.js ingest",
+    "start": "node bin/cli.js serve",
+    "test": "node --test test/"
+  },
+  "type": "module",
+  "version": "0.1.0"
+}
