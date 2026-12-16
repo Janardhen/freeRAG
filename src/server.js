@@ -5,7 +5,10 @@
 //   POST /api/chat/stream  -> same, streamed as Server-Sent Events
 //   POST /api/feedback     -> { question, answer, rating } logged for review
 //
-// Answers are generated from the retrieved chunks only. Providers:
+// Answers are generated from the retrieved chunks only. Retrieval is
+// hybrid: a vector (cosine) ranking and a BM25 keyword ranking are
+// fused with Reciprocal Rank Fusion, so semantic matches and exact
+// terms (model numbers, names) both surface. Providers:
 //   openai  — OPENAI_API_KEY set (or EMBED_PROVIDER=openai)
 //   ollama  — EMBED_PROVIDER=ollama, fully local / offline
 //   local   — no key at all: hashing embeddings + extractive answers
@@ -15,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { embed, cosine, provider, usingLLM } from "./embed.js";
+import { buildBM25, bm25Scores, extractIdentifiers } from "./bm25.js";
 import { INDEX_FILE } from "./ingest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,20 +28,89 @@ const SYSTEM_PROMPT =
   "If the context does not contain the answer, say you don't know and suggest contacting support. " +
   "Cite sources inline like [1], [2]. Keep answers short and plain.";
 
+// BM25 stats are computed from the stored chunk texts and cached per
+// index object — nothing is added to the on-disk index format, so
+// indexes built by older versions work as-is.
+const bm25Cache = new WeakMap();
+
+function bm25Stats(index) {
+  let stats = bm25Cache.get(index);
+  if (!stats) {
+    stats = buildBM25(index.records);
+    bm25Cache.set(index, stats);
+  }
+  return stats;
+}
+
 export function loadIndex(chatbotDir) {
   const file = path.join(chatbotDir, INDEX_FILE);
   if (!fs.existsSync(file)) {
     throw new Error(`No index found at ${file}. Run: npx freerag ingest`);
   }
-  return JSON.parse(fs.readFileSync(file, "utf8"));
+  const index = JSON.parse(fs.readFileSync(file, "utf8"));
+  bm25Stats(index); // build keyword stats now, not on the first question
+  return index;
 }
 
+const RRF_K = 60;
+
+// Hybrid retrieval: rank the chunks by vector cosine similarity AND by
+// BM25 keyword score, then fuse the two rankings with Reciprocal Rank
+// Fusion. On top of the fusion, a chunk containing an exact identifier
+// from the question (a SKU / model number, matched as a whole token) is
+// pinned above the fused results — when a visitor types "X200", the
+// X200 chunk is the answer, whatever the embeddings prefer. Each result
+// carries the fused score as `score`, plus `vscore` / `bscore` /
+// `exact` for debugging.
 export async function retrieve(index, question, k = 4) {
+  const records = index.records;
+  if (!records.length) return [];
+  const stats = bm25Stats(index);
   const qv = await embed(question);
-  return index.records
-    .map((r) => ({ ...r, score: cosine(qv, r.vector) }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, k);
+  const vScores = records.map((r) => cosine(qv, r.vector));
+  const bScores = bm25Scores(stats, question);
+
+  const qIds = extractIdentifiers(question);
+  const exact = records.map((_, i) =>
+    qIds.size ? [...qIds].some((id) => stats.docs[i].ids.has(id)) : false,
+  );
+
+  const rankOf = (scores, onlyPositive) => {
+    const ranks = new Array(records.length).fill(0);
+    records
+      .map((_, i) => i)
+      .filter((i) => !onlyPositive || scores[i] > 0)
+      .sort((a, b) => scores[b] - scores[a] || a - b)
+      .forEach((idx, pos) => (ranks[idx] = pos + 1));
+    return ranks;
+  };
+  const vRank = rankOf(vScores, false);
+  // Chunks with no keyword overlap stay out of the BM25 list entirely,
+  // so a query with zero overlap degrades to the pure vector ranking.
+  const bRank = rankOf(bScores, true);
+
+  const fused = records.map((_, i) => {
+    let s = 1 / (RRF_K + vRank[i]);
+    if (bRank[i]) s += 1 / (RRF_K + bRank[i]);
+    return s;
+  });
+  return records
+    .map((_, i) => i)
+    .sort(
+      (a, b) =>
+        Number(exact[b]) - Number(exact[a]) ||
+        fused[b] - fused[a] ||
+        vScores[b] - vScores[a] ||
+        a - b,
+    )
+    .slice(0, k)
+    .map((i) => ({
+      ...records[i],
+      score: fused[i],
+      vscore: vScores[i],
+      bscore: bScores[i],
+      exact: exact[i],
+    }));
 }
 
 function buildMessages(question, hits) {
