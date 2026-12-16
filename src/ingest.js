@@ -47,6 +47,9 @@ export async function ingest(chatbotDir) {
     throw new Error(`No .pdf, .txt or .md files in ${chatbotDir}. Add your documents first.`);
   }
 
+  const { initProvider } = await import("./embed.js");
+  await initProvider();
+
   const records = [];
   for (const file of files) {
     const text = await readDocument(path.join(chatbotDir, file));

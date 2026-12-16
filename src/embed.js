@@ -1,10 +1,13 @@
-// Embedding providers.
-//
-// If OPENAI_API_KEY is set, use OpenAI embeddings (text-embedding-3-small
-// by default). Otherwise fall back to a local hashing embedder so the
-// package works — and can be demoed and tested — with zero API keys.
-// The local embedder is a bag-of-words hash projection: good enough for
-// keyword-style retrieval, NOT a substitute for real semantic embeddings.
+// Embedding providers, best first:
+//   openai       — OPENAI_API_KEY set (text-embedding-3-small by default)
+//   ollama       — EMBED_PROVIDER=ollama, local models on the user's machine
+//   transformers — bundled MiniLM model (@huggingface/transformers, an
+//                  optional dependency): real semantic embeddings that run
+//                  in-process. No key, no cloud, no external calls.
+//   local        — built-in hashing embedder (bag-of-words hash projection).
+//                  Keyword-level retrieval; the last-resort fallback so the
+//                  package still works with literally nothing installed.
+// Force one with EMBED_PROVIDER=openai|ollama|transformers|local.
 
 const DIM = 512;
 
@@ -38,7 +41,31 @@ export function cosine(a, b) {
   return dot / (Math.sqrt(na) * Math.sqrt(nb));
 }
 
+let _resolved = null;
+
+// Resolve the provider once (checking whether the bundled model is
+// installed takes an import attempt). embed() awaits this on every call;
+// after the first call it is just a cached string.
+export async function initProvider() {
+  if (_resolved) return _resolved;
+  const forced = (process.env.EMBED_PROVIDER || "").toLowerCase();
+  if (["openai", "ollama", "transformers", "local"].includes(forced)) {
+    _resolved = forced;
+  } else if (process.env.OPENAI_API_KEY) {
+    _resolved = "openai";
+  } else {
+    try {
+      await import("@huggingface/transformers");
+      _resolved = "transformers";
+    } catch {
+      _resolved = "local";
+    }
+  }
+  return _resolved;
+}
+
 export function provider() {
+  if (_resolved) return _resolved;
   if (process.env.EMBED_PROVIDER) return process.env.EMBED_PROVIDER;
   if (process.env.OPENAI_API_KEY) return "openai";
   return "local";
@@ -84,10 +111,23 @@ async function embedOllama(text) {
   return data.embedding;
 }
 
+let _extractor = null;
+
+async function embedTransformers(text) {
+  if (!_extractor) {
+    const { pipeline } = await import("@huggingface/transformers");
+    const model = process.env.EMBED_MODEL || "Xenova/all-MiniLM-L6-v2";
+    _extractor = await pipeline("feature-extraction", model);
+  }
+  const out = await _extractor(text, { pooling: "mean", normalize: true });
+  return Array.from(out.data);
+}
+
 export async function embed(text) {
-  const p = provider();
+  const p = await initProvider();
   if (p === "openai") return embedOpenAI(text);
   if (p === "ollama") return embedOllama(text);
+  if (p === "transformers") return embedTransformers(text);
   return localEmbed(text);
 }
 
