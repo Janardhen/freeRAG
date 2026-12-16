@@ -1,0 +1,21 @@
+Acme Widgets — Support Knowledge Base (sample document)
+
+Returns: You can return any widget within 30 days of delivery for a full
+refund. Items must be unused and in the original packaging. To start a
+return, email support@acme.example with your order number.
+
+Shipping: Orders ship within 2 business days from our Dallas warehouse.
+Standard shipping is free over $50; otherwise it is $4.99. Delivery takes
+3-5 business days in the continental US.
+
+Warranty: Every widget carries a 2-year warranty covering manufacturing
+defects. The warranty does not cover water damage or accidental drops.
+To claim the warranty, keep your order confirmation email — it is your
+proof of purchase.
+
+Widget Pro battery: The Widget Pro runs about 14 hours on a full charge
+and recharges over USB-C in roughly 90 minutes. A blinking red light means
+the battery is below 10 percent.
+
+Contact: Support hours are Monday to Friday, 9 AM to 5 PM Central.
+Email support@acme.example or call (555) 010-2030.
