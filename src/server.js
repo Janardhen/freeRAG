@@ -218,6 +218,9 @@ export function createApp(chatbotDir) {
   const app = express();
   app.use(express.json());
   app.use("/widget.js", express.static(path.join(__dirname, "..", "public", "widget.js")));
+  app.get("/", (_req, res) => {
+    res.sendFile(path.join(__dirname, "..", "public", "demo.html"));
+  });
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, chunks: index.count, provider: index.provider });
