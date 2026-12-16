@@ -1,4 +1,4 @@
-# freerag
+# freeRAG
 
 **A chat bot that overlays any website and answers questions from your own PDFs — using RAG.**
 
