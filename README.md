@@ -6,30 +6,35 @@ Drop your PDFs into a folder, run one command, add one `<script>` tag to your si
 
 ## Quick start
 
+**Already have a Node app?** Add freeRAG to the app you already run —
+no new commands, no second server:
+
 ```bash
-npm install -g freerag
+npm i freerag
+```
 
-# 1. Make a folder for your documents (any .pdf, .txt or .md)
-mkdir chatbot
-#    ...copy your PDFs into ./chatbot
+```js
+import freerag from "freerag";
 
-# 2. Build the search index
-freerag ingest
+app.use(await freerag());   // reads ./chatbot, builds its index by itself
+```
 
-# 3. Serve the widget + API  (http://localhost:4173)
-freerag serve
+Drop your PDFs into a `chatbot/` folder, keep using your normal
+`npm start`, and add the widget script tag (below) to your pages. The
+index rebuilds itself whenever a document changes.
+
+**No app yet?** One command does everything:
+
+```bash
+mkdir chatbot   # drop your PDFs in here
+npx freerag     # builds the index and serves on http://localhost:4173
 ```
 
 Then add this to any web page:
 
 ```html
-<script src="http://localhost:4173/widget.js"
-        data-api="http://localhost:4173"
-        data-title="Ask us anything"
-        async></script>
+<script src="http://localhost:4173/widget.js" data-api="http://localhost:4173" async></script>
 ```
-
-A floating chat button appears in the bottom-right corner. That's it.
 
 ## How it works
 
