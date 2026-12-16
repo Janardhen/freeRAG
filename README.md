@@ -41,11 +41,12 @@ Then add this to any web page:
 ```
 your PDFs ──► chunk ──► embed ──► chatbot/.index.json
                                         │
-visitor question ──► embed ──► top matching chunks ──► LLM answer + sources
+visitor question ──► vector search ┐
+                 └─► keyword search ┴─► fused ranking ──► answer + sources
 ```
 
-1. **Ingest** — every document in `chatbot/` is split into overlapping chunks and embedded into a single JSON index. No database to run.
-2. **Retrieve** — a question is embedded and matched against the chunks by cosine similarity.
+1. **Ingest** — every document in `chatbot/` is split into chunks and embedded into a single JSON index. No database to run. Text and markdown files are split along their own headings (each chunk knows its section, e.g. *Returns > Refunds*); PDFs use fixed-size windows.
+2. **Retrieve (hybrid search)** — the question is matched two ways at once: by *meaning* (vector cosine similarity, so "money back" finds "refund policy") and by *exact words* (BM25 keyword search with stemming, so model numbers, SKUs and names match precisely). The two rankings are fused with Reciprocal Rank Fusion, and a chunk containing an exact product code from the question is pinned to the top.
 3. **Answer** — the best chunks are given to the chat model with one rule: *answer only from these documents, cite your sources, and say "I don't know" when the documents don't cover it.*
 4. **Widget** — a dependency-free overlay rendered in a Shadow DOM, so it never clashes with your site's CSS (and your CSS never breaks it).
 
@@ -53,12 +54,22 @@ visitor question ──► embed ──► top matching chunks ──► LLM ans
 
 | Env var | Default | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | — | Enables semantic embeddings + written answers |
-| `EMBED_MODEL` | `text-embedding-3-small` | Embedding model |
-| `CHAT_MODEL` | `gpt-4o-mini` | Answer model |
+| `EMBED_PROVIDER` | auto | `transformers` (bundled MiniLM, in-process), `ollama`, `openai`, or `local` (keyword hashing) |
+| `OPENAI_API_KEY` | — | Use OpenAI embeddings + written answers |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server, when `EMBED_PROVIDER=ollama` |
+| `EMBED_MODEL` | per provider | Embedding model |
+| `CHAT_MODEL` | `gpt-4o-mini` / `llama3.1` | Answer model (OpenAI / Ollama) |
 | `PORT` | `4173` | Server port |
 
-**No API key?** It still runs. Without a key the package falls back to a local hashing embedder and extractive answers (it returns the best-matching passages verbatim). Good for a demo; set a key for real semantic search and natural answers.
+**No API key?** That's the default path, and it's fully in-house: a
+MiniLM embedding model ships with the install and runs inside the
+package, so search is genuinely semantic ("money back" finds
+"refund") with zero external calls. Answers quote the best-matching
+passages with their sources. Add `OPENAI_API_KEY`, or
+`EMBED_PROVIDER=ollama` for a fully local LLM, if you want written
+answers instead. Skip the bundled model with
+`npm i freerag --no-optional` for a tiny install — search then falls
+back to keyword matching.
 
 ## Widget options
 
@@ -67,13 +78,16 @@ visitor question ──► embed ──► top matching chunks ──► LLM ans
 | `data-api` | same origin | Where the API server lives |
 | `data-title` | `Chat` | Header text in the chat panel |
 | `data-greeting` | built-in | First message shown when the panel opens |
+| `data-color` | `#111827` | Accent color of the bubble and panel |
 
 ## Use as a library
 
 ```js
-import { ingest } from "freerag/src/ingest.js";
-import { createApp } from "freerag/src/server.js";
+import freerag, { ingest, createApp } from "freerag";
 
+app.use(await freerag());            // the usual way: mount it on your app
+
+// …or drive the pieces yourself:
 await ingest("./chatbot");
 createApp("./chatbot").listen(4173);
 ```
@@ -81,7 +95,7 @@ createApp("./chatbot").listen(4173);
 ## Production notes
 
 - Put the server behind HTTPS and set `data-api` to that origin.
-- Re-run `freerag ingest` whenever your documents change.
+- The index rebuilds itself when documents change; `freerag ingest` forces a rebuild.
 - The JSON index is fine up to tens of thousands of chunks. Beyond that, swap the store for a vector database — the retrieval function is one place (`src/server.js`).
 
 ## License

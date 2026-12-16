@@ -38,15 +38,23 @@
   "scripts": {
     "ingest": "node bin/cli.js ingest",
     "start": "node bin/cli.js serve",
-    "test": "node --test test/"
+    "test": "node --test"
   },
   "type": "module",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "optionalDependencies": {
     "@huggingface/transformers": "^3.8.1"
   },
   "exports": {
     ".": "./src/index.js",
     "./package.json": "./package.json"
+  },
+  "homepage": "https://github.com/Janardhen/freerag#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Janardhen/freerag.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Janardhen/freerag/issues"
   }
 }
