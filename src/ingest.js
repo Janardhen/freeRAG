@@ -71,6 +71,23 @@ export async function ingest(chatbotDir) {
   const out = path.join(chatbotDir, INDEX_FILE);
   fs.writeFileSync(out, JSON.stringify(index));
   console.log(`Indexed ${records.length} chunks from ${files.length} file(s) -> ${out}`);
-  console.log(`Embeddings: ${index.provider}${index.provider === "local" ? " (set OPENAI_API_KEY for semantic search)" : ""}`);
+  console.log(`Embeddings: ${index.provider}`);
   return index;
+}
+
+// Build the index if it is missing or older than any document in the
+// folder. This is what lets users skip the ingest step entirely — the
+// server just does it on startup.
+export async function ensureIndex(chatbotDir) {
+  const indexPath = path.join(chatbotDir, INDEX_FILE);
+  if (fs.existsSync(indexPath)) {
+    const indexMtime = fs.statSync(indexPath).mtimeMs;
+    const stale = fs
+      .readdirSync(chatbotDir)
+      .filter((f) => [".pdf", ".txt", ".md"].includes(path.extname(f).toLowerCase()))
+      .some((f) => fs.statSync(path.join(chatbotDir, f)).mtimeMs > indexMtime);
+    if (!stale) return JSON.parse(fs.readFileSync(indexPath, "utf8"));
+    console.log("Documents changed — rebuilding the search index…");
+  }
+  return ingest(chatbotDir);
 }

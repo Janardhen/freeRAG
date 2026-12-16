@@ -201,7 +201,9 @@ export function createApp(chatbotDir) {
   return app;
 }
 
-export function serve(chatbotDir, port = process.env.PORT || 4173) {
+export async function serve(chatbotDir, port = process.env.PORT || 4173) {
+  const { ensureIndex } = await import("./ingest.js");
+  await ensureIndex(chatbotDir);
   const app = createApp(chatbotDir);
   return app.listen(port, () => {
     console.log(`freerag serving on http://localhost:${port}`);
