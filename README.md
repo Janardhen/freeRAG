@@ -1,5 +1,7 @@
 # freeRAG
 
+⭐ **If freeRAG saved you time, please [star this repo on GitHub](https://github.com/Janardhen/freeRAG) — it helps other people find it, and it's free.**
+
 **A chat bot that overlays any website and answers questions from your own PDFs — using RAG.**
 
 Drop your PDFs into a folder, run one command, add one `<script>` tag to your site. The bot answers from your documents only, and shows its sources.
@@ -97,6 +99,10 @@ createApp("./chatbot").listen(4173);
 - Put the server behind HTTPS and set `data-api` to that origin.
 - The index rebuilds itself when documents change; `freerag ingest` forces a rebuild.
 - The JSON index is fine up to tens of thousands of chunks. Beyond that, swap the store for a vector database — the retrieval function is one place (`src/server.js`).
+
+## Support the project
+
+Found this useful? Please [star the repo on GitHub](https://github.com/Janardhen/freeRAG) — it helps it get discovered — or open an issue with what you'd want next.
 
 ## License
 
