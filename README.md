@@ -2,9 +2,9 @@
 
 ⭐ **If freeRAG saved you time, please [star this repo on GitHub](https://github.com/Janardhen/freeRAG) — it helps other people find it, and it's free.**
 
-**A chat bot that overlays any website and answers questions from your own PDFs — using RAG.**
+**A chat bot that overlays any website and answers questions from your own documents — your PDFs, or your whole website — using RAG.**
 
-Drop your PDFs into a folder, run one command, add one `<script>` tag to your site. The bot answers from your documents only, and shows its sources.
+Drop your PDFs into a folder — or just point it at a website and it crawls the site itself. Run one command, add one `<script>` tag to your site. The bot answers from your documents only, and shows its sources.
 
 **New in 0.4.0:**
 - **Website crawl** — point freeRAG at a web address and it indexes the page, or the whole site via its sitemap. No more collecting PDFs by hand. Paid chatbots charge per page and per source for this; here it's a text file with one address per line.

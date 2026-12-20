@@ -6,7 +6,7 @@
     "express": "^4.19.2",
     "unpdf": "^3.1.0"
   },
-  "description": "Free RAG chat widget for any website. Drop PDFs into a folder, get a chatbot that answers from them \u2014 with sources. Self-hosted, no database, works with OpenAI, Ollama (fully offline), or no API key at all.",
+  "description": "Free RAG chat widget for any website. Drop PDFs into a folder \u2014 or point it at a website and it crawls the sitemap \u2014 get a chatbot that answers from your documents, with sources. Built-in reranker and health check (doctor). Self-hosted, no database, works with OpenAI, Ollama (fully offline), or no API key at all.",
   "engines": {
     "node": ">=18"
   },
@@ -46,7 +46,7 @@
     "test": "node --test"
   },
   "type": "module",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "optionalDependencies": {
     "@huggingface/transformers": "^3.8.1"
   },
