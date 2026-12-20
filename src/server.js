@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import { embed, cosine, provider, usingLLM } from "./embed.js";
 import { buildBM25, bm25Scores, extractIdentifiers } from "./bm25.js";
+import { rerankScores } from "./rerank.js";
 import { INDEX_FILE } from "./ingest.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -94,7 +95,7 @@ export async function retrieve(index, question, k = 4) {
     if (bRank[i]) s += 1 / (RRF_K + bRank[i]);
     return s;
   });
-  return records
+  const ordered = records
     .map((_, i) => i)
     .sort(
       (a, b) =>
@@ -103,7 +104,6 @@ export async function retrieve(index, question, k = 4) {
         vScores[b] - vScores[a] ||
         a - b,
     )
-    .slice(0, k)
     .map((i) => ({
       ...records[i],
       score: fused[i],
@@ -111,6 +111,26 @@ export async function retrieve(index, question, k = 4) {
       bscore: bScores[i],
       exact: exact[i],
     }));
+
+  // Rerank pass: a cross-encoder re-reads the question together with
+  // each of the top candidates and re-orders them by true relevance
+  // (see rerank.js). Exact-identifier pins stay on top — a typed model
+  // number outranks any model's opinion. When the reranker is off or
+  // unavailable, rerankScores returns null and the fused order stands.
+  const poolSize = Math.max(k, Number(process.env.RERANK_POOL) || 20);
+  const pool = ordered.slice(0, Math.min(poolSize, ordered.length));
+  const rScores = await rerankScores(
+    question,
+    pool.map((h) => (h.heading ? `${h.heading}\n${h.text}` : h.text)),
+  );
+  if (rScores) {
+    pool.forEach((h, i) => (h.rscore = rScores[i]));
+    pool.sort(
+      (a, b) =>
+        Number(b.exact) - Number(a.exact) || b.rscore - a.rscore || b.score - a.score,
+    );
+  }
+  return pool.slice(0, k);
 }
 
 function buildMessages(question, hits) {

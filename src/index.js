@@ -22,3 +22,6 @@ export default async function freerag(options = {}) {
 
 export { createApp, serve } from "./server.js";
 export { ingest, ensureIndex } from "./ingest.js";
+export { crawlSite, readUrlsFile } from "./crawl.js";
+export { doctor, runDoctor } from "./doctor.js";
+export { rerankAvailable } from "./rerank.js";
